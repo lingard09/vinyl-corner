@@ -82,11 +82,14 @@ function applyDisc() {
   deck.classList.toggle("marble", discMode === "marble");
 }
 // 커버 색 → 컬러 바이닐 색. 너무 밝거나 어두우면 판처럼 안 보여서 밝기를 가운데로 모은다
+const SAT_MAX = 0.35; // 판 색 채도·밝기 상한
+const LIGHT_MAX = 0.26;
 function vinylFrom({ h, s, l }) {
-  const sat = s < 0.12 ? 0 : Math.min(0.75, Math.max(0.4, s)); // 흑백 커버는 회색 판
-  const light = Math.min(0.42, Math.max(0.24, l));
+  // 원색 그대로면 판이 장난감처럼 보여서, 채도와 밝기를 눌러 검은 판에 색이 은은하게 비치는 정도로
+  const sat = s < 0.12 ? 0 : Math.min(SAT_MAX, s * 0.6); // 흑백 커버는 회색 판
+  const light = Math.min(LIGHT_MAX, Math.max(0.14, l * 0.6));
   const hsl = (dl) => `hsl(${Math.round(h)} ${Math.round(sat * 100)}% ${Math.round((light + dl) * 100)}%)`;
-  return { va: hsl(0), vb: hsl(0.04), ring: "rgba(255, 255, 255, 0.1)" };
+  return { va: hsl(0), vb: hsl(0.03), ring: "rgba(255, 255, 255, 0.1)" };
 }
 window.lp.onDisc((mode) => {
   discMode = mode;
