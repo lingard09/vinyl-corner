@@ -4,6 +4,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { readNowPlaying, togglePlay } = require("./nowplaying");
 const { startSystem, stopSystem } = require("./system");
+const { coverColor } = require("./color");
 
 const WIDTH = 280; // 창 크기 (LP + 톤암 + 위쪽 곡 정보 말풍선)
 const HEIGHT = 260;
@@ -31,6 +32,11 @@ function saveSettings(patch) {
 }
 const savedRpm = loadSettings().rpm;
 let rpm = ["slow", 33, 45].includes(savedRpm) ? savedRpm : "slow";
+
+// 판 색: "auto"(앨범 커버 색을 따라감, 기본), "black", "white", "marble"
+const DISCS = ["auto", "black", "white", "marble"];
+const savedDisc = loadSettings().disc;
+let disc = DISCS.includes(savedDisc) ? savedDisc : "auto";
 
 // 크기: "auto"(화면 높이에 맞춤, 기본), "small", "medium", "large". 판 지름 176px이 1배
 const SIZES = { small: 0.7, medium: 0.85, large: 1 };
@@ -87,6 +93,7 @@ function createWindow() {
   win.webContents.on("did-finish-load", () => {
     fitWindow(); // 줌 배율은 페이지를 읽은 뒤에 다시 걸어야 확실하다
     win.webContents.send("rpm", rpm);
+    win.webContents.send("disc", disc);
     if (current) win.webContents.send("now-playing", current);
   });
 }
@@ -98,6 +105,8 @@ function poll() {
   inflight = (async () => {
     try {
       const track = await readNowPlaying();
+      // 판 색 "앨범 커버 따라"에 쓸 색 (같은 커버는 한 번만 계산해서 매초 다시 하지 않는다)
+      if (track) track.color = await coverColor(track.art);
       const changed = JSON.stringify(track) !== JSON.stringify(current);
       current = track;
       if (changed) win.webContents.send("now-playing", track);
@@ -139,6 +148,11 @@ ipcMain.on("menu", () => {
     saveSettings({ rpm });
     win?.webContents.send("rpm", rpm);
   };
+  const setDisc = (value) => {
+    disc = value;
+    saveSettings({ disc });
+    win?.webContents.send("disc", disc);
+  };
   const setSize = (value) => {
     size = value;
     saveSettings({ size });
@@ -151,6 +165,15 @@ ipcMain.on("menu", () => {
     { label: "33⅓ RPM (실제 속도)", type: "radio", checked: rpm === 33, click: () => setRpm(33) },
     { label: "45 RPM", type: "radio", checked: rpm === 45, click: () => setRpm(45) },
     { type: "separator" },
+    {
+      label: "판 색",
+      submenu: [
+        ["auto", "앨범 커버 따라"],
+        ["black", "블랙"],
+        ["white", "화이트"],
+        ["marble", "마블"],
+      ].map(([value, label]) => ({ label, type: "radio", checked: disc === value, click: () => setDisc(value) })),
+    },
     {
       label: "크기",
       submenu: [

@@ -24,6 +24,12 @@ window.lp.onNowPlaying((track) => {
   deck.classList.toggle("playing", holding ? heldPlaying : track.playing);
   // 곡이 진행될수록 톤암이 판 안쪽으로 들어간다
   deck.style.setProperty("--progress", track.progress ?? 0);
+  // 커버 색이 바뀌었을 때만 판 색을 다시 칠한다
+  const nextHsl = track.color || null;
+  if (JSON.stringify(nextHsl) !== JSON.stringify(coverHsl)) {
+    coverHsl = nextHsl;
+    if (discMode === "auto") applyDisc();
+  }
   title.textContent = track.title;
   artist.textContent = track.artist;
 
@@ -58,6 +64,35 @@ window.lp.onNowPlaying((track) => {
 });
 let fallbackTimer = null;
 
+// 판 색. "auto"면 지금 곡의 커버 색(main.js가 track.color로 보내줌)을 따라간다
+let discMode = "auto";
+let coverHsl = null;
+const PRESETS = {
+  black: { va: "#141414", vb: "#1d1d1d", ring: "rgba(255, 255, 255, 0.06)" },
+  white: { va: "#e4e0d8", vb: "#eeebe4", ring: "rgba(0, 0, 0, 0.1)" },
+  // 마블은 무늬(style.css의 #disc::before)가 덮으니 바탕은 검정
+  marble: { va: "#141414", vb: "#1d1d1d", ring: "rgba(0, 0, 0, 0.18)" },
+};
+function applyDisc() {
+  let tone = PRESETS[discMode];
+  if (discMode === "auto") tone = coverHsl ? vinylFrom(coverHsl) : PRESETS.black;
+  deck.style.setProperty("--va", tone.va);
+  deck.style.setProperty("--vb", tone.vb);
+  deck.style.setProperty("--ring", tone.ring);
+  deck.classList.toggle("marble", discMode === "marble");
+}
+// 커버 색 → 컬러 바이닐 색. 너무 밝거나 어두우면 판처럼 안 보여서 밝기를 가운데로 모은다
+function vinylFrom({ h, s, l }) {
+  const sat = s < 0.12 ? 0 : Math.min(0.75, Math.max(0.4, s)); // 흑백 커버는 회색 판
+  const light = Math.min(0.42, Math.max(0.24, l));
+  const hsl = (dl) => `hsl(${Math.round(h)} ${Math.round(sat * 100)}% ${Math.round((light + dl) * 100)}%)`;
+  return { va: hsl(0), vb: hsl(0.04), ring: "rgba(255, 255, 255, 0.1)" };
+}
+window.lp.onDisc((mode) => {
+  discMode = mode;
+  applyDisc();
+});
+
 art.addEventListener("load", () => art.classList.add("ready"));
 art.addEventListener("error", () => art.classList.remove("ready"));
 
@@ -88,5 +123,5 @@ platter.addEventListener("click", () => {
 platter.addEventListener("animationend", () => platter.classList.remove("tap"));
 platter.addEventListener("contextmenu", (e) => {
   e.preventDefault();
-  window.lp.menu(); // 33⅓/45 RPM, 끄기
+  window.lp.menu(); // 속도, 판 색, 크기, 끄기
 });
