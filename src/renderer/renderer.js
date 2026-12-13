@@ -272,6 +272,64 @@ platter.addEventListener("click", () => {
   platter.classList.add("tap");
   window.lp.toggle();
 });
+// ---- 두 손가락으로 판 문지르기 → 곡 넘기기 ----
+// 트랙패드 가로 스와이프(wheel의 deltaX)만큼 판을 더 돌리다가, 충분히 돌리면 곡을 넘긴다.
+// 오른쪽으로 쓸면 시계 방향(판이 도는 방향) = 다음 곡, 왼쪽은 이전 곡
+const spin = document.getElementById("spin");
+const DEG_PER_PX = 0.6; // 손가락 1px당 판이 도는 각도
+const SKIP_DEG = 110; // 이만큼 돌리면 넘긴다 (트랙패드로 손가락 한 번 쓸 정도)
+const IDLE_MS = 180; // 이 시간 동안 스와이프가 없으면 손을 뗀 것으로 본다
+let scrub = 0;
+let skipped = false; // 이번 스와이프에서 이미 넘겼으면, 관성으로 오는 나머지는 무시
+let flingDone = false;
+let idleTimer = null;
+function setScrub(deg, mode) {
+  spin.classList.remove("settle", "fling");
+  if (mode) spin.classList.add(mode);
+  scrub = deg;
+  spin.style.setProperty("--scrub", `${deg}deg`);
+}
+platter.addEventListener(
+  "wheel",
+  (e) => {
+    // 가로로 쓴 것만 (세로 스크롤은 무시)
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      idleTimer = null;
+      endScrub();
+    }, IDLE_MS);
+    if (skipped || deck.classList.contains("away")) return;
+    // 맥의 "자연스러운 스크롤"에서는 손가락을 오른쪽으로 쓸면 deltaX가 음수
+    setScrub(scrub - e.deltaX * DEG_PER_PX);
+    if (Math.abs(scrub) >= SKIP_DEG) {
+      skipped = true;
+      flingDone = false;
+      const dir = Math.sign(scrub);
+      // 같은 방향으로 두 바퀴 더 휙. 360의 배수에서 멈추니, 끝나고 0으로 돌려도 티가 안 난다
+      setScrub((Math.ceil(Math.abs(scrub) / 360) + 1) * 360 * dir, "fling");
+      window.lp.skip(dir);
+    }
+  },
+  { passive: false },
+);
+// 넘긴 뒤에는 "휙 도는 게 끝나고" + "손가락·관성이 멈춘 뒤" 둘 다 돼야 다음 스와이프를 받는다
+// (관성으로 오는 나머지 때문에 두 곡씩 넘어가지 않게)
+function endScrub() {
+  if (skipped) {
+    if (flingDone) skipped = false;
+    return;
+  }
+  if (scrub !== 0) setScrub(0, "settle"); // 덜 돌렸으면 제자리로
+}
+spin.addEventListener("transitionend", () => {
+  if (!spin.classList.contains("fling")) return;
+  setScrub(0); // 360의 배수라 보이는 모습은 그대로
+  flingDone = true;
+  if (!idleTimer) skipped = false;
+});
+
 platter.addEventListener("animationend", () => platter.classList.remove("tap"));
 platter.addEventListener("contextmenu", (e) => {
   e.preventDefault();

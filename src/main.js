@@ -2,7 +2,7 @@
 const { app, BrowserWindow, Menu, ipcMain, screen } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
-const { readNowPlaying, togglePlay } = require("./nowplaying");
+const { readNowPlaying, togglePlay, skipTrack } = require("./nowplaying");
 const { startSystem, stopSystem } = require("./system");
 const { coverColor } = require("./color");
 
@@ -146,6 +146,16 @@ ipcMain.on("toggle", () => {
   }
 });
 
+// 다음 곡(1) / 이전 곡(-1). 판을 두 손가락으로 문지르거나 메뉴에서
+function skip(dir) {
+  if (!current) return;
+  // 음악 앱이 새 곡으로 바꾸는 데 시간이 조금 걸려서, 잠깐 뒤에 새로 확인한다
+  skipTrack(current.app, dir)
+    .then(() => new Promise((resolve) => setTimeout(resolve, 300)))
+    .then(pollFresh);
+}
+ipcMain.on("skip", (_e, dir) => skip(dir > 0 ? 1 : -1));
+
 // LP를 오른쪽 클릭하면 나오는 메뉴
 ipcMain.on("menu", () => {
   const setRpm = (value) => {
@@ -170,6 +180,8 @@ ipcMain.on("menu", () => {
   };
   Menu.buildFromTemplate([
     { label: current ? `${current.title} — ${current.artist}` : "재생 중인 곡 없음", enabled: false },
+    { label: "다음 곡", enabled: !!current, click: () => skip(1) },
+    { label: "이전 곡", enabled: !!current, click: () => skip(-1) },
     { type: "separator" },
     { label: "느긋하게", type: "radio", checked: rpm === "slow", click: () => setRpm("slow") },
     { label: "33⅓ RPM (실제 속도)", type: "radio", checked: rpm === 33, click: () => setRpm(33) },

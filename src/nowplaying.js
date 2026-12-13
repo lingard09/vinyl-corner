@@ -5,7 +5,7 @@
 // 처음 실행하면 macOS가 "이 앱이 Spotify(Music)를 제어하려고 합니다" 권한을 한 번 묻는다.
 
 const { execFile } = require("node:child_process");
-const { readSystem, toggleSystem } = require("./system");
+const { readSystem, toggleSystem, skipSystem } = require("./system");
 
 // osascript에 넘길 JavaScript(JXA). 켜져 있는 앱만 확인하고, 꺼진 앱을 새로 켜지 않는다(running()).
 // 재생 중인 앱을 먼저, 없으면 일시정지된 앱을 고른다.
@@ -82,6 +82,14 @@ function togglePlay(appName) {
   return osascript(`Application(${JSON.stringify(appName)}).playpause()`).catch(() => {});
 }
 
+/** 다음 곡(dir > 0) / 이전 곡(dir < 0) */
+function skipTrack(appName, dir) {
+  if (appName === "system") return skipSystem(dir);
+  if (appName !== "Spotify" && appName !== "Music") return Promise.resolve();
+  const command = dir > 0 ? "nextTrack" : "previousTrack";
+  return osascript(`Application(${JSON.stringify(appName)}).${command}()`).catch(() => {});
+}
+
 // Apple Music은 스트리밍 곡의 앨범 커버를 AppleScript로 잘 안 준다.
 // 그래서 iTunes 검색 API(키 필요 없음)로 앨범 커버를 찾는다. 같은 앨범은 한 번만 찾는다.
 const artCache = new Map();
@@ -107,4 +115,4 @@ async function findArtwork(artist, album) {
   return url;
 }
 
-module.exports = { readNowPlaying, togglePlay };
+module.exports = { readNowPlaying, togglePlay, skipTrack };

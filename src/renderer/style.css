@@ -260,6 +260,16 @@ body.holiday #lights i { animation-play-state: running; }
 #title { font-size: calc(13px * var(--text, 1)); }
 #artist { font-size: calc(12px * var(--text, 1)); color: rgba(255, 255, 255, 0.7); }
 
+/* 판 문지르기: --scrub만큼 판을 더 돌린다. 손을 떼면 제자리로(settle), 곡을 넘기면 휙 돌아간다(fling) */
+#spin {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: rotate(var(--scrub, 0deg));
+}
+#spin.settle { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#spin.fling { transition: transform 0.9s cubic-bezier(0.15, 0.6, 0.25, 1); }
+
 @media (prefers-reduced-motion: reduce) {
   :root { --rev: 6s; }
 }

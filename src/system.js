@@ -145,16 +145,19 @@ function readSystem() {
 }
 
 /** 재생/일시정지 전환 (kMRTogglePlayPause = 2) */
-function toggleSystem() {
+// 시스템 "지금 재생 중"에 보내는 명령 번호 (MediaRemote): 2 재생/일시정지, 4 다음 곡, 5 이전 곡
+function sendSystem(command) {
   const dir = adapterDir();
   if (!dir) return Promise.resolve();
-  const args = [path.join(dir, "mediaremote-adapter.pl"), path.join(dir, "MediaRemoteAdapter.framework"), "send", "2"];
+  const args = [path.join(dir, "mediaremote-adapter.pl"), path.join(dir, "MediaRemoteAdapter.framework"), "send", String(command)];
   return new Promise((resolve) => execFile("/usr/bin/perl", args, { timeout: 4000 }, () => resolve()));
 }
+const toggleSystem = () => sendSystem(2);
+const skipSystem = (dir) => sendSystem(dir > 0 ? 4 : 5);
 
 function stopSystem() {
   stopped = true;
   child?.kill("SIGTERM");
 }
 
-module.exports = { startSystem: start, readSystem, toggleSystem, stopSystem };
+module.exports = { startSystem: start, readSystem, toggleSystem, skipSystem, stopSystem };

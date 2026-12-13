@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld("lp", {
   onScale: (cb) => ipcRenderer.on("scale", (_e, scale) => cb(scale)),
   setClickable: (clickable) => ipcRenderer.send("set-clickable", clickable),
   toggle: () => ipcRenderer.send("toggle"),
+  skip: (dir) => ipcRenderer.send("skip", dir),
   menu: () => ipcRenderer.send("menu"),
 });
