@@ -34,9 +34,13 @@ const savedRpm = loadSettings().rpm;
 let rpm = ["slow", 33, 45].includes(savedRpm) ? savedRpm : "slow";
 
 // 판 색: "auto"(앨범 커버 색을 따라감, 기본), "black", "white", "marble"
-const DISCS = ["auto", "black", "white", "marble"];
+const DISCS = ["auto", "black", "white", "marble", "candy", "splatter"];
 const savedDisc = loadSettings().disc;
 let disc = DISCS.includes(savedDisc) ? savedDisc : "auto";
+
+// 크리스마스 연출: "carol"(캐롤이 나올 때 눈·산타 모자·홀리데이 판, 기본), "off"
+const savedHoliday = loadSettings().holiday;
+let holiday = ["carol", "off"].includes(savedHoliday) ? savedHoliday : "carol";
 
 // 크기: "auto"(화면 높이에 맞춤, 기본), "small", "medium", "large". 판 지름 176px이 1배
 const SIZES = { small: 0.7, medium: 0.85, large: 1 };
@@ -94,6 +98,7 @@ function createWindow() {
     fitWindow(); // 줌 배율은 페이지를 읽은 뒤에 다시 걸어야 확실하다
     win.webContents.send("rpm", rpm);
     win.webContents.send("disc", disc);
+    win.webContents.send("holiday", holiday);
     if (current) win.webContents.send("now-playing", current);
   });
 }
@@ -153,6 +158,11 @@ ipcMain.on("menu", () => {
     saveSettings({ disc });
     win?.webContents.send("disc", disc);
   };
+  const setHoliday = (value) => {
+    holiday = value;
+    saveSettings({ holiday });
+    win?.webContents.send("holiday", holiday);
+  };
   const setSize = (value) => {
     size = value;
     saveSettings({ size });
@@ -172,7 +182,16 @@ ipcMain.on("menu", () => {
         ["black", "블랙"],
         ["white", "화이트"],
         ["marble", "마블"],
+        ["candy", "캔디케인"],
+        ["splatter", "홀리데이 스플래터"],
       ].map(([value, label]) => ({ label, type: "radio", checked: disc === value, click: () => setDisc(value) })),
+    },
+    {
+      label: "크리스마스",
+      submenu: [
+        ["carol", "캐롤이 나오면 눈 내리기"],
+        ["off", "끄기"],
+      ].map(([value, label]) => ({ label, type: "radio", checked: holiday === value, click: () => setHoliday(value) })),
     },
     {
       label: "크기",

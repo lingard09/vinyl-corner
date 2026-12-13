@@ -75,7 +75,7 @@ html, body {
   animation: spin var(--rev) linear infinite;
   animation-play-state: paused;
 }
-/* 마블: 흐린 소용돌이 무늬 위에 홈을 옅게 얹는다. 판과 같이 돌아서 무늬가 흐른다 */
+/* 무늬 판(마블·캔디케인·스플래터): ::before에 무늬, ::after에 옅은 홈. 판과 같이 돌아서 무늬가 흐른다 */
 #disc::before,
 #disc::after {
   content: "";
@@ -86,7 +86,7 @@ html, body {
   transition: opacity 0.8s;
   pointer-events: none;
 }
-#disc::before {
+#deck[data-pattern="marble"] #disc::before {
   background:
     radial-gradient(circle at 30% 28%, #f2efe8 0 10%, transparent 22%),
     radial-gradient(circle at 72% 64%, #e6e1d6 0 8%, transparent 20%),
@@ -100,8 +100,49 @@ html, body {
   -webkit-mask: radial-gradient(circle closest-side, transparent 0 56%, #000 56.5%);
   mask: radial-gradient(circle closest-side, transparent 0 56%, #000 56.5%);
 }
-#deck.marble #disc::before,
-#deck.marble #disc::after { opacity: 1; }
+/* 캔디케인: 빨강·흰 줄무늬 소용돌이. CSS로는 나선을 못 그려서 renderer.js가 그림을 만들어 --candy로 넣는다 */
+#deck[data-pattern="candy"] #disc::before {
+  background: var(--candy, none) center / cover, #b3202b;
+  filter: blur(0.8px);
+}
+/* 스플래터: 짙은 초록 판에 빨강·흰 물감이 튄 모양 */
+#deck[data-pattern="splatter"] #disc::before {
+  background:
+    radial-gradient(circle at 22% 30%, #c8303a 0 3%, transparent 3.6%),
+    radial-gradient(circle at 70% 18%, #f3ede4 0 2%, transparent 2.5%),
+    radial-gradient(circle at 82% 52%, #c8303a 0 4%, transparent 4.6%),
+    radial-gradient(circle at 64% 84%, #f3ede4 0 2.4%, transparent 3%),
+    radial-gradient(circle at 30% 76%, #c8303a 0 2.6%, transparent 3.2%),
+    radial-gradient(circle at 12% 56%, #f3ede4 0 1.6%, transparent 2.1%),
+    radial-gradient(circle at 46% 10%, #c8303a 0 1.8%, transparent 2.3%),
+    radial-gradient(circle at 90% 74%, #f3ede4 0 1.4%, transparent 1.9%),
+    radial-gradient(circle at 40% 92%, #c8303a 0 1.5%, transparent 2%),
+    #1f4a30;
+  filter: blur(0.6px);
+}
+#deck[data-pattern] #disc::before,
+#deck[data-pattern] #disc::after { opacity: 1; }
+
+/* 눈: 캐롤이 나오면 LP 주변(창 안)에만 내린다. 클릭은 통과 */
+#snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+body.holiday #snow { opacity: 1; }
+
+/* 산타 모자: 캐롤이 나오면 톤암 받침에 씌운다 */
+#arm { overflow: visible; }
+#arm .hat { opacity: 0; transform: translateY(-6px); transition: opacity 0.6s, transform 0.6s; transform-box: fill-box; }
+body.holiday #arm .hat { opacity: 1; transform: none; }
+#arm .hat-red { fill: #c62f37; }
+#arm .hat-white { fill: #f4f1ea; }
+/* 눈이 오래 내리면 받침과 헤드 위에 조금씩 쌓인다 (--pile: 0~1, renderer.js가 올림) */
+#arm .pile { fill: #f7f7f7; opacity: calc(var(--pile, 0) * 0.95); transition: opacity 3s; }
 #deck.playing #disc { animation-play-state: running; }
 
 @keyframes spin { to { transform: rotate(360deg); } }

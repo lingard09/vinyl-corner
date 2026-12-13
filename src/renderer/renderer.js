@@ -16,6 +16,8 @@ window.lp.onNowPlaying((track) => {
   if (!track) {
     deck.classList.add("away"); // 재생 중인 곡이 없으면 숨긴다
     window.lp.setClickable(false);
+    lastTrack = null;
+    updateHoliday();
     return;
   }
   deck.classList.remove("away");
@@ -31,6 +33,8 @@ window.lp.onNowPlaying((track) => {
     if (discMode === "auto") applyDisc();
   }
   title.textContent = track.title;
+  lastTrack = track;
+  updateHoliday();
   artist.textContent = track.artist;
 
   // 곡이나 커버가 바뀌었을 때만 라벨을 바꾼다 (브라우저는 커버가 제목보다 늦게 오기도 한다)
@@ -67,20 +71,156 @@ let fallbackTimer = null;
 // 판 색. "auto"면 지금 곡의 커버 색(main.js가 track.color로 보내줌)을 따라간다
 let discMode = "auto";
 let coverHsl = null;
+// 무늬 판: 색 대신 style.css의 #deck[data-pattern] 무늬를 쓴다
+const PATTERNS = ["marble", "candy", "splatter"];
 const PRESETS = {
   black: { va: "#141414", vb: "#1d1d1d", ring: "rgba(255, 255, 255, 0.06)" },
   white: { va: "#e4e0d8", vb: "#eeebe4", ring: "rgba(0, 0, 0, 0.1)" },
   // 마블은 무늬(style.css의 #disc::before)가 덮으니 바탕은 검정
   marble: { va: "#141414", vb: "#1d1d1d", ring: "rgba(0, 0, 0, 0.18)" },
+  candy: { va: "#b3202b", vb: "#b3202b", ring: "rgba(0, 0, 0, 0.18)" },
+  splatter: { va: "#1f4a30", vb: "#1f4a30", ring: "rgba(0, 0, 0, 0.18)" },
 };
 function applyDisc() {
-  let tone = PRESETS[discMode];
-  if (discMode === "auto") tone = coverHsl ? vinylFrom(coverHsl) : PRESETS.black;
+  let mode = discMode;
+  // "앨범 커버 따라"일 때 캐롤이 나오면 홀리데이 판으로 (곡마다 캔디케인·스플래터 중 하나로 고정)
+  if (mode === "auto" && holidayOn) mode = hash(shownId || "") % 2 ? "splatter" : "candy";
+  let tone = PRESETS[mode];
+  if (mode === "auto") tone = coverHsl ? vinylFrom(coverHsl) : PRESETS.black;
   deck.style.setProperty("--va", tone.va);
   deck.style.setProperty("--vb", tone.vb);
   deck.style.setProperty("--ring", tone.ring);
-  deck.classList.toggle("marble", discMode === "marble");
+  if (PATTERNS.includes(mode)) deck.dataset.pattern = mode;
+  else delete deck.dataset.pattern;
 }
+// 캔디케인 판 그림: 각도에 반지름을 더해 줄무늬를 비틀면 나선이 된다. 처음 한 번만 만든다
+deck.style.setProperty("--candy", `url(${spiral()})`);
+function spiral() {
+  const N = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d");
+  const img = g.createImageData(N, N);
+  const red = [179, 32, 43];
+  const white = [243, 237, 228];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const dx = x - N / 2 + 0.5;
+      const dy = y - N / 2 + 0.5;
+      const r = Math.hypot(dx, dy) / (N / 2);
+      const t = (Math.atan2(dy, dx) / (Math.PI * 2)) * 6 + r * 2.2; // 줄 6개, 바깥으로 갈수록 비틀림
+      const f = t - Math.floor(t);
+      // 줄 경계를 살짝 부드럽게
+      const w = Math.min(1, Math.max(0, (Math.abs(f - 0.5) - 0.22) * 14));
+      const i = (y * N + x) * 4;
+      for (let k = 0; k < 3; k++) img.data[i + k] = Math.round(white[k] * (1 - w) + red[k] * w);
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c.toDataURL();
+}
+function hash(text) {
+  let h = 0;
+  for (const ch of text) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h;
+}
+
+// ---- 크리스마스: 캐롤이 나오면 눈, 산타 모자, 홀리데이 판 ----
+// 제목·가수·앨범에 이 단어가 있으면 캐롤로 본다
+const CAROL = /christmas|xmas|x-mas|jingle|santa|sleigh|mistletoe|rudolph|let it snow|feliz navidad|noel|noël|holly jolly|silent night|frosty|캐롤|캐럴|크리스마스|성탄|산타|징글|루돌프|고요한 밤/i;
+let holidaySetting = "carol"; // "carol"(캐롤 나올 때) | "off" — main.js 메뉴에서 바꾼다
+let holidayOn = false;
+let lastTrack = null;
+function updateHoliday() {
+  const t = lastTrack;
+  const carol = !!t && CAROL.test(`${t.title} ${t.artist} ${t.album || ""}`);
+  const on = holidaySetting === "carol" && carol;
+  if (on === holidayOn) return;
+  holidayOn = on;
+  document.body.classList.toggle("holiday", on);
+  applyDisc();
+  if (on) snow.start();
+  else snow.stop();
+}
+window.lp.onHoliday((value) => {
+  holidaySetting = value;
+  updateHoliday();
+});
+
+// 눈: 창 안에서만 내리는 작은 입자. 꺼져 있을 땐 그리기를 멈춰 CPU를 쓰지 않는다
+const snow = (() => {
+  const canvas = document.getElementById("snow");
+  const ctx = canvas.getContext("2d");
+  const FLAKES = matchMedia("(prefers-reduced-motion: reduce)").matches ? 14 : 36;
+  let flakes = [];
+  let frame = null;
+  let stopping = null;
+  let snowingSince = 0;
+  function fit() {
+    const r = window.devicePixelRatio || 1;
+    canvas.width = Math.round(canvas.clientWidth * r);
+    canvas.height = Math.round(canvas.clientHeight * r);
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+  }
+  function flake(anywhere) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    return {
+      x: Math.random() * w,
+      y: anywhere ? Math.random() * h : -4,
+      r: 0.8 + Math.random() * 1.7,
+      vy: 12 + Math.random() * 18, // px/초
+      sway: Math.random() * Math.PI * 2,
+      a: 0.55 + Math.random() * 0.4,
+    };
+  }
+  let last = 0;
+  function draw(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.vy * dt;
+      f.sway += dt * 1.2;
+      const x = f.x + Math.sin(f.sway) * 6;
+      ctx.globalAlpha = f.a;
+      ctx.beginPath();
+      ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      if (f.y > h + 4) Object.assign(f, flake(false));
+    }
+    // 오래 내릴수록 톤암 위에 눈이 쌓인다 (40초에 가득)
+    deck.style.setProperty("--pile", Math.min(1, (now - snowingSince) / 40000).toFixed(2));
+    frame = requestAnimationFrame(draw);
+  }
+  return {
+    start() {
+      clearTimeout(stopping);
+      if (frame) return;
+      fit();
+      flakes = Array.from({ length: FLAKES }, () => flake(true));
+      snowingSince = performance.now();
+      last = 0;
+      frame = requestAnimationFrame(draw);
+    },
+    stop() {
+      deck.style.setProperty("--pile", 0); // 쌓인 눈은 천천히 녹는다 (style.css transition)
+      // 화면에서 사라지는(1.2초) 동안은 계속 그리고, 그 뒤에 멈춘다
+      clearTimeout(stopping);
+      stopping = setTimeout(() => {
+        cancelAnimationFrame(frame);
+        frame = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }, 1300);
+    },
+    fit,
+  };
+})();
+window.addEventListener("resize", () => snow.fit());
 // 커버 색 → 컬러 바이닐 색. 너무 밝거나 어두우면 판처럼 안 보여서 밝기를 가운데로 모은다
 const SAT_MAX = 0.35; // 판 색 채도·밝기 상한
 const LIGHT_MAX = 0.26;
