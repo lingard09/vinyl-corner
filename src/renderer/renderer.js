@@ -72,19 +72,20 @@ let fallbackTimer = null;
 let discMode = "auto";
 let coverHsl = null;
 // 무늬 판: 색 대신 style.css의 #deck[data-pattern] 무늬를 쓴다
-const PATTERNS = ["marble", "candy", "splatter"];
+const PATTERNS = ["marble", "evergreen", "cranberry"];
 const PRESETS = {
   black: { va: "#141414", vb: "#1d1d1d", ring: "rgba(255, 255, 255, 0.06)" },
   white: { va: "#e4e0d8", vb: "#eeebe4", ring: "rgba(0, 0, 0, 0.1)" },
   // 마블은 무늬(style.css의 #disc::before)가 덮으니 바탕은 검정
   marble: { va: "#141414", vb: "#1d1d1d", ring: "rgba(0, 0, 0, 0.18)" },
-  candy: { va: "#b3202b", vb: "#b3202b", ring: "rgba(0, 0, 0, 0.18)" },
-  splatter: { va: "#1f4a30", vb: "#1f4a30", ring: "rgba(0, 0, 0, 0.18)" },
+  // 홀리데이: 앨범 커버 따라와 같은 정도로 차분한 깊은 초록·와인색
+  evergreen: { va: "hsl(152 32% 17%)", vb: "hsl(152 32% 20%)", ring: "rgba(233, 199, 123, 0.16)" },
+  cranberry: { va: "hsl(350 42% 21%)", vb: "hsl(350 42% 24%)", ring: "rgba(233, 199, 123, 0.16)" },
 };
 function applyDisc() {
   let mode = discMode;
-  // "앨범 커버 따라"일 때 캐롤이 나오면 홀리데이 판으로 (곡마다 캔디케인·스플래터 중 하나로 고정)
-  if (mode === "auto" && holidayOn) mode = hash(shownId || "") % 2 ? "splatter" : "candy";
+  // "앨범 커버 따라"일 때 캐롤이 나오면 홀리데이 판으로 (곡마다 에버그린·크랜베리 중 하나로 고정)
+  if (mode === "auto" && holidayOn) mode = hash(shownId || "") % 2 ? "cranberry" : "evergreen";
   let tone = PRESETS[mode];
   if (mode === "auto") tone = coverHsl ? vinylFrom(coverHsl) : PRESETS.black;
   deck.style.setProperty("--va", tone.va);
@@ -93,40 +94,45 @@ function applyDisc() {
   if (PATTERNS.includes(mode)) deck.dataset.pattern = mode;
   else delete deck.dataset.pattern;
 }
-// 캔디케인 판 그림: 각도에 반지름을 더해 줄무늬를 비틀면 나선이 된다. 처음 한 번만 만든다
-deck.style.setProperty("--candy", `url(${spiral()})`);
-function spiral() {
-  const N = 256;
+// 홀리데이 판의 금빛 반짝이: 작은 점을 흩뿌린 그림을 한 번만 만든다 (판과 같이 돌아서 빛이 흐른다)
+deck.style.setProperty("--glitter", `url(${glitter()})`);
+function glitter() {
+  const N = 320;
   const c = document.createElement("canvas");
   c.width = c.height = N;
   const g = c.getContext("2d");
-  const img = g.createImageData(N, N);
-  const red = [179, 32, 43];
-  const white = [243, 237, 228];
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const dx = x - N / 2 + 0.5;
-      const dy = y - N / 2 + 0.5;
-      const r = Math.hypot(dx, dy) / (N / 2);
-      const t = (Math.atan2(dy, dx) / (Math.PI * 2)) * 6 + r * 2.2; // 줄 6개, 바깥으로 갈수록 비틀림
-      const f = t - Math.floor(t);
-      // 줄 경계를 살짝 부드럽게
-      const w = Math.min(1, Math.max(0, (Math.abs(f - 0.5) - 0.22) * 14));
-      const i = (y * N + x) * 4;
-      for (let k = 0; k < 3; k++) img.data[i + k] = Math.round(white[k] * (1 - w) + red[k] * w);
-      img.data[i + 3] = 255;
-    }
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 260; i++) {
+    const r = Math.sqrt(rand()) * N * 0.5;
+    const t = rand() * Math.PI * 2;
+    g.globalAlpha = 0.25 + rand() * 0.55;
+    g.fillStyle = rand() < 0.8 ? "#e9c77b" : "#fff4dc";
+    g.beginPath();
+    g.arc(N / 2 + Math.cos(t) * r, N / 2 + Math.sin(t) * r, 0.4 + rand() * 0.9, 0, Math.PI * 2);
+    g.fill();
   }
-  g.putImageData(img, 0, 0);
   return c.toDataURL();
 }
+
+// 꼬마전구 22개를 판 둘레에 고르게, 반짝이는 시각은 제각각
+(() => {
+  const box = document.getElementById("lights");
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const dot = document.createElement("i");
+    dot.style.setProperty("--a", `${(360 / N) * i}deg`);
+    dot.style.setProperty("--d", `${-((i * 7) % N) * 0.29}s`);
+    box.append(dot);
+  }
+})();
 function hash(text) {
   let h = 0;
   for (const ch of text) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return h;
 }
 
-// ---- 크리스마스: 캐롤이 나오면 눈, 산타 모자, 홀리데이 판 ----
+// ---- 크리스마스: 캐롤이 나오면 눈, 꼬마전구, 홀리데이 판 ----
 // 제목·가수·앨범에 이 단어가 있으면 캐롤로 본다
 const CAROL = /christmas|xmas|x-mas|jingle|santa|sleigh|mistletoe|rudolph|let it snow|feliz navidad|noel|noël|holly jolly|silent night|frosty|캐롤|캐럴|크리스마스|성탄|산타|징글|루돌프|고요한 밤/i;
 let holidaySetting = "carol"; // "carol"(캐롤 나올 때) | "off" — main.js 메뉴에서 바꾼다
@@ -152,11 +158,10 @@ window.lp.onHoliday((value) => {
 const snow = (() => {
   const canvas = document.getElementById("snow");
   const ctx = canvas.getContext("2d");
-  const FLAKES = matchMedia("(prefers-reduced-motion: reduce)").matches ? 14 : 36;
+  const FLAKES = matchMedia("(prefers-reduced-motion: reduce)").matches ? 10 : 26;
   let flakes = [];
   let frame = null;
   let stopping = null;
-  let snowingSince = 0;
   function fit() {
     const r = window.devicePixelRatio || 1;
     canvas.width = Math.round(canvas.clientWidth * r);
@@ -166,13 +171,16 @@ const snow = (() => {
   function flake(anywhere) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
+    // z: 0(멀리)~1(가까이). 가까운 눈일수록 크고, 빠르고, 진하다
+    const z = Math.random() ** 1.6;
     return {
       x: Math.random() * w,
-      y: anywhere ? Math.random() * h : -4,
-      r: 0.8 + Math.random() * 1.7,
-      vy: 12 + Math.random() * 18, // px/초
+      y: anywhere ? Math.random() * h : -6,
+      z,
+      r: 0.6 + z * 1.6,
+      vy: 7 + z * 16, // px/초
       sway: Math.random() * Math.PI * 2,
-      a: 0.55 + Math.random() * 0.4,
+      a: 0.3 + z * 0.55,
     };
   }
   let last = 0;
@@ -185,16 +193,19 @@ const snow = (() => {
     for (const f of flakes) {
       f.y += f.vy * dt;
       f.sway += dt * 1.2;
-      const x = f.x + Math.sin(f.sway) * 6;
+      const x = f.x + Math.sin(f.sway) * (3 + f.z * 5);
+      // 테두리가 흐린 눈송이: 옅은 큰 원 + 진한 작은 원
+      ctx.fillStyle = "#fff";
+      ctx.globalAlpha = f.a * 0.3;
+      ctx.beginPath();
+      ctx.arc(x, f.y, f.r * 2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.globalAlpha = f.a;
       ctx.beginPath();
       ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff";
       ctx.fill();
       if (f.y > h + 4) Object.assign(f, flake(false));
     }
-    // 오래 내릴수록 톤암 위에 눈이 쌓인다 (40초에 가득)
-    deck.style.setProperty("--pile", Math.min(1, (now - snowingSince) / 40000).toFixed(2));
     frame = requestAnimationFrame(draw);
   }
   return {
@@ -203,12 +214,10 @@ const snow = (() => {
       if (frame) return;
       fit();
       flakes = Array.from({ length: FLAKES }, () => flake(true));
-      snowingSince = performance.now();
       last = 0;
       frame = requestAnimationFrame(draw);
     },
     stop() {
-      deck.style.setProperty("--pile", 0); // 쌓인 눈은 천천히 녹는다 (style.css transition)
       // 화면에서 사라지는(1.2초) 동안은 계속 그리고, 그 뒤에 멈춘다
       clearTimeout(stopping);
       stopping = setTimeout(() => {

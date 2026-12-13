@@ -34,11 +34,11 @@ const savedRpm = loadSettings().rpm;
 let rpm = ["slow", 33, 45].includes(savedRpm) ? savedRpm : "slow";
 
 // 판 색: "auto"(앨범 커버 색을 따라감, 기본), "black", "white", "marble"
-const DISCS = ["auto", "black", "white", "marble", "candy", "splatter"];
+const DISCS = ["auto", "black", "white", "marble", "evergreen", "cranberry"];
 const savedDisc = loadSettings().disc;
 let disc = DISCS.includes(savedDisc) ? savedDisc : "auto";
 
-// 크리스마스 연출: "carol"(캐롤이 나올 때 눈·산타 모자·홀리데이 판, 기본), "off"
+// 크리스마스 연출: "carol"(캐롤이 나올 때 눈·꼬마전구·홀리데이 판, 기본), "off"
 const savedHoliday = loadSettings().holiday;
 let holiday = ["carol", "off"].includes(savedHoliday) ? savedHoliday : "carol";
 
@@ -182,8 +182,8 @@ ipcMain.on("menu", () => {
         ["black", "블랙"],
         ["white", "화이트"],
         ["marble", "마블"],
-        ["candy", "캔디케인"],
-        ["splatter", "홀리데이 스플래터"],
+        ["evergreen", "에버그린"],
+        ["cranberry", "크랜베리"],
       ].map(([value, label]) => ({ label, type: "radio", checked: disc === value, click: () => setDisc(value) })),
     },
     {
