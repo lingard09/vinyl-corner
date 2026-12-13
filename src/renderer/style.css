@@ -254,7 +254,8 @@ body.holiday #lights i { animation-play-state: running; }
   transition: opacity 0.2s, transform 0.2s;
   pointer-events: none;
 }
-#deck:has(#platter:hover) #info { opacity: 1; transform: none; }
+#deck:has(#platter:hover) #info,
+#deck.peek #info { opacity: 1; transform: none; }
 #title, #artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* --text: LP를 작게 줄여도 글자는 덜 줄어들게 (renderer.js가 정함) */
 #title { font-size: calc(13px * var(--text, 1)); }

@@ -7,6 +7,7 @@ const title = document.getElementById("title");
 const artist = document.getElementById("artist");
 
 let shownId = null;
+let peekPending = false; // 넘긴 뒤 새 곡이 오면 제목을 잠깐 보여준다
 let shownArt = null;
 const HOLD_MS = 2000;
 let holdUntil = 0;
@@ -40,6 +41,10 @@ window.lp.onNowPlaying((track) => {
   // 곡이나 커버가 바뀌었을 때만 라벨을 바꾼다 (브라우저는 커버가 제목보다 늦게 오기도 한다)
   if (track.id !== shownId) {
     shownId = track.id;
+    if (peekPending) {
+      peekPending = false;
+      peek();
+    }
     // 𝐏 같은 꾸밈 글자는 보통 글자로 (NFKC)
     initial.textContent = [...(track.title || "♪").normalize("NFKC")][0];
   }
@@ -274,14 +279,13 @@ platter.addEventListener("click", () => {
 });
 // ---- 두 손가락으로 판 문지르기 → 곡 넘기기 ----
 // 트랙패드 가로 스와이프(wheel의 deltaX)만큼 판을 더 돌리다가, 충분히 돌리면 곡을 넘긴다.
-// 오른쪽으로 쓸면 시계 방향(판이 도는 방향) = 다음 곡, 왼쪽은 이전 곡
+// 왼쪽으로 쓸면 다음 곡, 오른쪽은 이전 곡 (사진 넘기기처럼). 여러 곡은 여러 번 쓸면 그만큼 넘어간다
 const spin = document.getElementById("spin");
 const DEG_PER_PX = 0.6; // 손가락 1px당 판이 도는 각도
 const SKIP_DEG = 110; // 이만큼 돌리면 넘긴다 (트랙패드로 손가락 한 번 쓸 정도)
 const IDLE_MS = 180; // 이 시간 동안 스와이프가 없으면 손을 뗀 것으로 본다
 let scrub = 0;
 let skipped = false; // 이번 스와이프에서 이미 넘겼으면, 관성으로 오는 나머지는 무시
-let flingDone = false;
 let idleTimer = null;
 function setScrub(deg, mode) {
   spin.classList.remove("settle", "fling");
@@ -301,34 +305,41 @@ platter.addEventListener(
       endScrub();
     }, IDLE_MS);
     if (skipped || deck.classList.contains("away")) return;
-    // 맥의 "자연스러운 스크롤"에서는 손가락을 오른쪽으로 쓸면 deltaX가 음수
-    setScrub(scrub - e.deltaX * DEG_PER_PX);
+    // 앞 곡에서 휙 도는 중에 새로 쓸기 시작하면, 기다리지 않고 거기서부터 이어서 돌린다 (연달아 넘기기)
+    if (spin.classList.contains("fling")) setScrub(0);
+    // 맥의 "자연스러운 스크롤"에서는 손가락을 왼쪽으로 쓸면 deltaX가 양수 → 판이 시계 방향(+)으로
+    setScrub(scrub + e.deltaX * DEG_PER_PX);
     if (Math.abs(scrub) >= SKIP_DEG) {
       skipped = true;
-      flingDone = false;
-      const dir = Math.sign(scrub);
+      const dir = Math.sign(scrub); // 시계 방향(왼쪽으로 쓸기) = 다음 곡
       // 같은 방향으로 두 바퀴 더 휙. 360의 배수에서 멈추니, 끝나고 0으로 돌려도 티가 안 난다
       setScrub((Math.ceil(Math.abs(scrub) / 360) + 1) * 360 * dir, "fling");
       window.lp.skip(dir);
+      peekPending = true;
     }
   },
   { passive: false },
 );
-// 넘긴 뒤에는 "휙 도는 게 끝나고" + "손가락·관성이 멈춘 뒤" 둘 다 돼야 다음 스와이프를 받는다
-// (관성으로 오는 나머지 때문에 두 곡씩 넘어가지 않게)
+// 넘긴 뒤에는 손가락과 관성이 멈춰야(IDLE_MS) 다음 스와이프를 받는다.
+// 관성으로 오는 나머지 때문에 한 번 쓸었는데 두 곡씩 넘어가지 않게. 손을 떼고 다시 쓸면 바로 또 넘어간다
 function endScrub() {
   if (skipped) {
-    if (flingDone) skipped = false;
+    skipped = false;
     return;
   }
   if (scrub !== 0) setScrub(0, "settle"); // 덜 돌렸으면 제자리로
 }
 spin.addEventListener("transitionend", () => {
-  if (!spin.classList.contains("fling")) return;
-  setScrub(0); // 360의 배수라 보이는 모습은 그대로
-  flingDone = true;
-  if (!idleTimer) skipped = false;
+  if (spin.classList.contains("fling")) setScrub(0); // 360의 배수라 보이는 모습은 그대로
 });
+
+// 곡을 넘기면 새 곡 제목을 잠깐 보여준다 (여러 곡 넘길 때 어디까지 왔는지 보이게)
+let peekTimer = null;
+function peek() {
+  deck.classList.add("peek");
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => deck.classList.remove("peek"), 1800);
+}
 
 platter.addEventListener("animationend", () => platter.classList.remove("tap"));
 platter.addEventListener("contextmenu", (e) => {
