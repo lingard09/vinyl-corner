@@ -23,6 +23,7 @@
   "build": {
     "appId": "app.vinylcorner.mac",
     "productName": "Vinyl Corner",
+    "compression": "maximum",
     "files": [
       "src/**/*",
       "package.json"
@@ -37,6 +38,10 @@
             "x64"
           ]
         }
+      ],
+      "electronLanguages": [
+        "ko",
+        "en"
       ],
       "identity": "-",
       "hardenedRuntime": false,
