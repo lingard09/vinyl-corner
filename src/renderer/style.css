@@ -125,34 +125,61 @@ html, body {
 }
 body.holiday #snow { opacity: 1; }
 
-/* 꼬마전구: 캐롤이 나오면 판 둘레에 따뜻한 불빛이 하나씩 반짝인다 (판과 같이 돌지 않음) */
+/* 캐롤 연출의 불빛: 꼬마전구를 줄줄이 두르면 싸 보여서,
+   판 뒤로 은은한 촛불빛(천천히 숨 쉬듯)과 판 테두리에서 가끔 반짝이는 별빛 몇 개만 둔다 (판과 같이 돌지 않음) */
 #lights {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.2s;
+  transition: opacity 1.6s;
 }
 body.holiday #lights { opacity: 1; }
+#lights::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(255, 206, 140, 0.55) 62%, rgba(255, 180, 100, 0.22) 76%, transparent 100%);
+  filter: blur(5px);
+  animation: breathe 5.5s ease-in-out infinite;
+  animation-play-state: paused;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+/* 별빛: --a 각도의 판 테두리에 놓고, 안쪽 ::before가 잠깐 커졌다 사라진다 */
 #lights i {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 3px;
-  height: 3px;
-  margin: -1.5px;
-  border-radius: 50%;
-  background: #ffe2b0;
-  box-shadow: 0 0 4px 1px rgba(255, 196, 110, 0.75);
-  /* --a: 둘레 위 각도, --d: 반짝임 시작 시각 (renderer.js가 정함) */
-  transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 7px));
-  animation: twinkle 3.2s ease-in-out var(--d) infinite;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 1px)) rotate(calc(var(--a) * -1));
+}
+#lights i::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  background: #fff4dc;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  filter: drop-shadow(0 0 3px rgba(255, 205, 130, 0.95));
+  transform: scale(0);
+  animation: glint 4.2s ease-in-out var(--d) infinite;
   animation-play-state: paused;
 }
-body.holiday #lights i { animation-play-state: running; }
-@keyframes twinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
+@keyframes glint {
+  0%, 62%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  72% { transform: scale(1) rotate(45deg); opacity: 1; }
+  84% { transform: scale(0.15) rotate(90deg); opacity: 0.4; }
+}
+body.holiday #lights::before,
+body.holiday #lights i::before { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  #lights::before, #lights i::before { animation: none; }
 }
 #deck.playing #disc { animation-play-state: running; }
 
