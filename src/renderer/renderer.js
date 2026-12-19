@@ -179,7 +179,7 @@ window.lp.onHoliday((value) => {
 const snow = (() => {
   const canvas = document.getElementById("snow");
   const ctx = canvas.getContext("2d");
-  const FLAKES = matchMedia("(prefers-reduced-motion: reduce)").matches ? 10 : 26;
+  const FLAKES = matchMedia("(prefers-reduced-motion: reduce)").matches ? 8 : 16;
   let flakes = [];
   let frame = null;
   let stopping = null;
