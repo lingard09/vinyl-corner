@@ -143,16 +143,32 @@ const CAROL = /christmas|xmas|x-mas|jingle|santa|sleigh|mistletoe|rudolph|let it
 let holidaySetting = "carol"; // "carol"(캐롤 나올 때) | "off" — main.js 메뉴에서 바꾼다
 let holidayOn = false;
 let lastTrack = null;
+// 작업하는 데 거슬리지 않게: 캐롤이 시작되면 12초만 눈이 내리고 전구가 반짝인 뒤,
+// 눈은 그치고 전구는 은은하게 켜진 채로 멈춘다(settled). 다른 캐롤로 넘어가면 다시 12초
+const SHOW_MS = 12000;
+let settleTimer = null;
+let holidayTrackId = null;
 function updateHoliday() {
   const t = lastTrack;
   const carol = !!t && CAROL.test(`${t.title} ${t.artist} ${t.album || ""}`);
   const on = holidaySetting === "carol" && carol;
-  if (on === holidayOn) return;
+  const newCarol = on && t.id !== holidayTrackId;
+  if (on === holidayOn && !newCarol) return;
   holidayOn = on;
+  holidayTrackId = on ? t.id : null;
   document.body.classList.toggle("holiday", on);
+  clearTimeout(settleTimer);
+  document.body.classList.remove("settled");
   applyDisc();
-  if (on) snow.start();
-  else snow.stop();
+  if (on) {
+    snow.start();
+    settleTimer = setTimeout(() => {
+      snow.stop();
+      document.body.classList.add("settled");
+    }, SHOW_MS);
+  } else {
+    snow.stop();
+  }
 }
 window.lp.onHoliday((value) => {
   holidaySetting = value;

@@ -173,6 +173,10 @@ body.holiday #lights { opacity: 1; }
   50% { opacity: 1; }
 }
 body.holiday #lights i { animation-play-state: running; }
+/* 12초가 지나면(settled) 전구는 깜빡임을 멈추고 은은하게 켜 둔다. 촛불빛도 낮춘다 */
+#lights::before, #lights i { transition: opacity 2s; }
+body.holiday.settled #lights i { animation: none; opacity: 0.55; }
+body.holiday.settled #lights::before { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) {
   #lights i { animation: none; opacity: 0.85; }
 }
