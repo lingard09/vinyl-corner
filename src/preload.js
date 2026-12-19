@@ -1,4 +1,3 @@
-// 화면(renderer)에서 쓸 수 있는 기능만 골라서 열어준다. Node 기능은 화면에 직접 주지 않는다
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("lp", {
