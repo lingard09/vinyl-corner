@@ -149,12 +149,13 @@ body.holiday #lights { opacity: 1; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 3px;
-  height: 3px;
-  margin: -1.5px;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
   border-radius: 50%;
-  background: #ffeccc;
-  box-shadow: 0 0 4px 1px rgba(255, 196, 110, 0.55);
+  /* --c: 전구 색 (renderer.js가 빨강·금색·초록을 번갈아 정함). 원색은 싸 보여서 채도를 낮춘 색 */
+  background: var(--c, #ffeccc);
+  box-shadow: 0 0 4px 1px var(--c, #ffeccc);
   transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 5px));
   animation: glow 4.8s ease-in-out var(--d) infinite;
   animation-play-state: paused;

@@ -120,12 +120,15 @@ function glitter() {
   return c.toDataURL();
 }
 
-// 전구 14개를 판 둘레에 고르게. 숨 쉬는 박자는 제각각이라 줄지어 깜빡이지 않는다
+// 전구 15개를 판 둘레에 고르게. 크리스마스 전구처럼 빨강·금색·초록을 번갈아 달고,
+// 숨 쉬는 박자는 제각각이라 줄지어 깜빡이지 않는다
 (() => {
   const box = document.getElementById("lights");
-  const N = 14;
+  const N = 15;
+  const COLORS = ["#e66a5e", "#f1c56a", "#6fbf8a"]; // 빨강·금색·초록 (채도를 낮춤)
   for (let i = 0; i < N; i++) {
     const bulb = document.createElement("i");
+    bulb.style.setProperty("--c", COLORS[i % COLORS.length]);
     bulb.style.setProperty("--a", `${(360 / N) * i + 6}deg`);
     bulb.style.setProperty("--d", `${-((i * 5) % N) * 0.37}s`);
     box.append(bulb);
