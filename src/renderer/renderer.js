@@ -120,21 +120,15 @@ function glitter() {
   return c.toDataURL();
 }
 
-// 별빛 5개: 판 테두리에 고르지 않게 흩어 두고(톤암 쪽 오른쪽 위는 피함), 반짝이는 시각도 엇갈리게
+// 전구 14개를 판 둘레에 고르게. 숨 쉬는 박자는 제각각이라 줄지어 깜빡이지 않는다
 (() => {
   const box = document.getElementById("lights");
-  const spots = [
-    [118, 0],
-    [205, -1.6],
-    [262, -3.1],
-    [318, -0.8],
-    [160, -2.4],
-  ];
-  for (const [angle, delay] of spots) {
-    const star = document.createElement("i");
-    star.style.setProperty("--a", `${angle}deg`);
-    star.style.setProperty("--d", `${delay}s`);
-    box.append(star);
+  const N = 14;
+  for (let i = 0; i < N; i++) {
+    const bulb = document.createElement("i");
+    bulb.style.setProperty("--a", `${(360 / N) * i + 6}deg`);
+    bulb.style.setProperty("--d", `${-((i * 5) % N) * 0.37}s`);
+    box.append(bulb);
   }
 })();
 function hash(text) {
@@ -143,7 +137,7 @@ function hash(text) {
   return h;
 }
 
-// ---- 크리스마스: 캐롤이 나오면 눈, 은은한 불빛과 별빛, 홀리데이 판 ----
+// ---- 크리스마스: 캐롤이 나오면 눈, 전구와 촛불빛, 홀리데이 판 ----
 // 제목·가수·앨범에 이 단어가 있으면 캐롤로 본다
 const CAROL = /christmas|xmas|x-mas|jingle|santa|sleigh|mistletoe|rudolph|let it snow|feliz navidad|noel|noël|holly jolly|silent night|frosty|캐롤|캐럴|크리스마스|성탄|산타|징글|루돌프|고요한 밤/i;
 let holidaySetting = "carol"; // "carol"(캐롤 나올 때) | "off" — main.js 메뉴에서 바꾼다

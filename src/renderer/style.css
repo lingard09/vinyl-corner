@@ -125,8 +125,9 @@ html, body {
 }
 body.holiday #snow { opacity: 1; }
 
-/* 캐롤 연출의 불빛: 꼬마전구를 줄줄이 두르면 싸 보여서,
-   판 뒤로 은은한 촛불빛(천천히 숨 쉬듯)과 판 테두리에서 가끔 반짝이는 별빛 몇 개만 둔다 (판과 같이 돌지 않음) */
+/* 캐롤 연출의 불빛: 판 둘레에 가는 전선을 두르고 전구 14개를 단다.
+   전구가 크고 빽빽하면 싸 보여서, 작게·드문드문 두고 저마다 다른 박자로 천천히 숨 쉬게 한다.
+   판 뒤로는 은은한 촛불빛이 번진다 (판과 같이 돌지 않음) */
 #lights {
   position: absolute;
   inset: 0;
@@ -135,51 +136,45 @@ body.holiday #snow { opacity: 1; }
   transition: opacity 1.6s;
 }
 body.holiday #lights { opacity: 1; }
+/* 판 뒤 촛불빛 */
 #lights::before {
   content: "";
   position: absolute;
   inset: -14%;
   border-radius: 50%;
-  background: radial-gradient(circle closest-side, rgba(255, 206, 140, 0.55) 62%, rgba(255, 180, 100, 0.22) 76%, transparent 100%);
+  background: radial-gradient(circle closest-side, rgba(255, 206, 140, 0.45) 62%, rgba(255, 180, 100, 0.16) 76%, transparent 100%);
   filter: blur(5px);
-  animation: breathe 5.5s ease-in-out infinite;
-  animation-play-state: paused;
 }
-@keyframes breathe {
-  0%, 100% { opacity: 0.65; }
-  50% { opacity: 1; }
+/* 전구를 잇는 가는 전선 */
+#lights::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 226, 180, 0.28);
 }
-/* 별빛: --a 각도의 판 테두리에 놓고, 안쪽 ::before가 잠깐 커졌다 사라진다 */
+/* 전구: --a 각도에 놓고, --d 박자로 숨 쉰다 (renderer.js가 정함) */
 #lights i {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 1px)) rotate(calc(var(--a) * -1));
-}
-#lights i::before {
-  content: "";
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px;
-  background: #fff4dc;
-  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
-  filter: drop-shadow(0 0 3px rgba(255, 205, 130, 0.95));
-  transform: scale(0);
-  animation: glint 4.2s ease-in-out var(--d) infinite;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: #fff1d6;
+  box-shadow: 0 0 6px 2px rgba(255, 196, 110, 0.7), 0 0 14px 4px rgba(255, 170, 80, 0.25);
+  transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 7px));
+  animation: glow 4.8s ease-in-out var(--d) infinite;
   animation-play-state: paused;
 }
-@keyframes glint {
-  0%, 62%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
-  72% { transform: scale(1) rotate(45deg); opacity: 1; }
-  84% { transform: scale(0.15) rotate(90deg); opacity: 0.4; }
+@keyframes glow {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
-body.holiday #lights::before,
-body.holiday #lights i::before { animation-play-state: running; }
+body.holiday #lights i { animation-play-state: running; }
 @media (prefers-reduced-motion: reduce) {
-  #lights::before, #lights i::before { animation: none; }
+  #lights i { animation: none; opacity: 0.85; }
 }
 #deck.playing #disc { animation-play-state: running; }
 
