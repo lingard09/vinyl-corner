@@ -41,6 +41,9 @@ let disc = DISCS.includes(savedDisc) ? savedDisc : "auto";
 // 크리스마스 연출: "carol"(캐롤이 나올 때 눈·꼬마전구·홀리데이 판, 기본), "off"
 const savedHoliday = loadSettings().holiday;
 let holiday = ["carol", "off"].includes(savedHoliday) ? savedHoliday : "carol";
+// 전구 색: "christmas"(빨강·금색·초록, 기본), "warm"(따뜻한 전구색), "rainbow"(알록달록)
+const BULBS = ["christmas", "warm", "rainbow"];
+let bulbs = BULBS.includes(loadSettings().bulbs) ? loadSettings().bulbs : "christmas";
 
 // 크기: "auto"(화면 높이에 맞춤, 기본), "small", "medium", "large". 판 지름 176px이 1배
 const SIZES = { small: 0.7, medium: 0.85, large: 1 };
@@ -99,6 +102,7 @@ function createWindow() {
     win.webContents.send("rpm", rpm);
     win.webContents.send("disc", disc);
     win.webContents.send("holiday", holiday);
+    win.webContents.send("bulbs", bulbs);
     if (current) win.webContents.send("now-playing", current);
   });
 }
@@ -201,9 +205,27 @@ ipcMain.on("menu", () => {
     {
       label: "크리스마스",
       submenu: [
-        ["carol", "캐롤이 나오면 눈 내리기"],
-        ["off", "끄기"],
-      ].map(([value, label]) => ({ label, type: "radio", checked: holiday === value, click: () => setHoliday(value) })),
+        ...[
+          ["carol", "캐롤이 나오면 눈 내리기"],
+          ["off", "끄기"],
+        ].map(([value, label]) => ({ label, type: "radio", checked: holiday === value, click: () => setHoliday(value) })),
+        { type: "separator" },
+        { label: "전구 색", enabled: false },
+        ...[
+          ["christmas", "크리스마스 (빨강·금색·초록)"],
+          ["warm", "따뜻한 전구색"],
+          ["rainbow", "알록달록"],
+        ].map(([value, label]) => ({
+          label,
+          type: "radio",
+          checked: bulbs === value,
+          click: () => {
+            bulbs = value;
+            saveSettings({ bulbs });
+            win?.webContents.send("bulbs", bulbs);
+          },
+        })),
+      ],
     },
     {
       label: "크기",

@@ -120,19 +120,28 @@ function glitter() {
   return c.toDataURL();
 }
 
-// 전구 15개를 판 둘레에 고르게. 크리스마스 전구처럼 빨강·금색·초록을 번갈아 달고,
-// 숨 쉬는 박자는 제각각이라 줄지어 깜빡이지 않는다
+// 전구 15개를 판 둘레에 고르게. 숨 쉬는 박자는 제각각이라 줄지어 깜빡이지 않는다.
+// 색은 오른쪽 클릭 → 크리스마스 → 전구 색에서 고른다. 원색은 장난감 같아서 채도를 조금 낮춘 색
+const BULB_COLORS = {
+  christmas: ["#e66a5e", "#f1c56a", "#6fbf8a"], // 빨강·금색·초록
+  warm: ["#ffe2b4"], // 따뜻한 전구색
+  rainbow: ["#e66a5e", "#f0a35e", "#f1d36a", "#6fbf8a", "#6aa8e6", "#a98be0"], // 알록달록
+};
+function paintBulbs(name) {
+  const colors = BULB_COLORS[name] || BULB_COLORS.christmas;
+  document.querySelectorAll("#lights i").forEach((bulb, i) => bulb.style.setProperty("--c", colors[i % colors.length]));
+}
+window.lp.onBulbs(paintBulbs);
 (() => {
   const box = document.getElementById("lights");
   const N = 15;
-  const COLORS = ["#e66a5e", "#f1c56a", "#6fbf8a"]; // 빨강·금색·초록 (채도를 낮춤)
   for (let i = 0; i < N; i++) {
     const bulb = document.createElement("i");
-    bulb.style.setProperty("--c", COLORS[i % COLORS.length]);
     bulb.style.setProperty("--a", `${(360 / N) * i + 6}deg`);
     bulb.style.setProperty("--d", `${-((i * 5) % N) * 0.37}s`);
     box.append(bulb);
   }
+  paintBulbs("christmas");
 })();
 function hash(text) {
   let h = 0;
